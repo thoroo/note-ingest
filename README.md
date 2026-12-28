@@ -80,23 +80,124 @@ them by absolute path from any working directory.
 
 ## Integrate with n8n
 
-`bash scripts/find_ready_artifacts.sh` lists ready exports as tab-separated
-rows containing the project directory, artifact type, artifact path, and
-filename. The external workflow records successful delivery by creating
-`state/n8n_summary_done` and, for projects marked `state/archive_expected`,
-`state/n8n_archive_done`.
+The deployment uses two scheduled n8n workflows. Intake moves files from a
+Google Drive inbox to the Linux host. Cron runs Note Ingest as
+`noteingest`. Delivery sends the resulting Markdown notes and archives to
+Google Drive and acknowledges each successful upload. Both workflows can
+send Discord notifications.
 
-`bash scripts/cleanup_projects.sh` removes eligible project directories
-24 hours after delivery, including their input files. A
-`state/cleanup_locked` file protects a project from scheduled cleanup. Set
-up the n8n workflow separately and point it at the paths on the new host.
+### Configure the workflows
 
-## Versioning
+1. Complete [Linux setup](#set-up-a-linux-host). Import
+   [Drive Intake](n8n/workflows/intake.json) and
+   [Drive Delivery](n8n/workflows/delivery.json) into n8n. The workflows are
+   supplied inactive. Select credentials for the Google Drive, SSH, and
+   Discord nodes in your instance.
+   [n8n workflow import and export](https://docs.n8n.io/build/manage-workflows/export-and-import/).
 
-Run `bash scripts/run_pipeline.sh --version` to print the version recorded in
-`VERSION`. Project changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+2. Replace the three Google Drive folder ID placeholders as shown below.
+   Grant the Drive credential permission to list,
+   download, and delete files in the inbox and create files in both
+   destinations. Create source-type subfolders under the inbox root. Use
+   names that match the stems of the JSON files in `instructions/`, such as
+   `lecture` or `higher_seminar`.
 
-Use Semantic Versioning and collect upcoming changes under **Unreleased**.
-When preparing a release, update `VERSION`, move the pending entries into a
-section for that version, and tag the release commit with the matching
-`vMAJOR.MINOR.PATCH` Git tag.
+   | Workflow | Node | Folder ID placeholder |
+   | --- | --- | --- |
+   | Drive Intake | Search input folder | `REPLACE_WITH_INBOX_FOLDER_ID` |
+   | Drive Delivery | Create file from text | `REPLACE_WITH_MARKDOWN_FOLDER_ID` |
+   | Drive Delivery | Upload file | `REPLACE_WITH_ARCHIVE_FOLDER_ID` |
+
+3. Configure the [n8n SSH credential](https://docs.n8n.io/integrations/builtin/credentials/ssh/)
+   with the Linux host and a non-root SSH login. Give that login permission to
+   create projects and upload files under `projects/`, read `instructions/`
+   and the exports, run `scripts/find_ready_artifacts.sh`, and write to each
+   project's `state/` directory. The account created by the setup script is
+   assigned a non-login shell, so use a separate login when starting from a
+   fresh installation. Both the SSH login and `noteingest` need access to
+   project files created by the other account. Set the required access with
+   a shared group or filesystem ACLs. If your checkout is outside
+   `/opt/note-ingest`, update the paths in the SSH nodes in both workflows.
+
+4. Choose the [Schedule Trigger](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.scheduletrigger/)
+   interval for each workflow. Attach a Discord webhook credential for the
+   channel you want to notify, or disable the Discord nodes. Run the test
+   below before publishing the schedules.
+
+### Intake from Google Drive
+
+The intake workflow lists inbox subfolders and only processes folders that
+match a source type on the host. It normalizes filenames into project names
+and uploads files to `projects/<source-type>/<project>/source/`, preserving
+the original filename. It deletes the Drive inbox file after the SSH upload
+succeeds. The intake notification reports that a file was handed to the
+pipeline. The next cron run picks it up for processing.
+
+Use distinct filenames for different projects within a source type. The
+workflow derives the project folder from the filename without its
+extension, so names that normalize to the same value share a project.
+
+### Deliver summaries and archives
+
+1. The delivery workflow uses
+   [SSH Execute Command](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.ssh/)
+   to run the discovery command on the ingest host.
+
+   ```bash
+   bash /opt/note-ingest/scripts/find_ready_artifacts.sh
+   ```
+
+2. Read standard output as tab-separated rows with no header. The four columns
+   are `project_dir`, `type`, `artifact_path`, and `filename`. Empty output
+   means the workflow has no exports to deliver. Split on tabs so spaces in
+   names stay intact. Keep tabs and line breaks out of project and file names.
+   Both paths refer to the Linux host. Use the same host to fetch the files,
+   or map the paths to a shared mount in the n8n worker.
+
+3. The workflow branches on `type`. For a summary, it reads the Markdown text
+   over SSH and creates a file in the Markdown destination on Drive. For an
+   archive, it downloads the binary over SSH and uploads it to the archive
+   destination on Drive. After Drive confirms the upload, an SSH node creates
+   the corresponding empty marker under `<project_dir>/state/`.
+
+   | Type | Available when | Destination | Delivery marker |
+   | --- | --- | --- | --- |
+   | `summary` | `summary_done` exists and the Markdown note is present | Google Drive Markdown folder | `n8n_summary_done` |
+   | `archive` | `archive_expected` and `finalized` exist and the `.7z` file is present | Google Drive archive folder | `n8n_archive_done` |
+
+   Treat paths from the listing as data when passing them to shell commands.
+   A failed delivery leaves its marker absent so the next poll can retry it.
+   If Drive accepted the upload but the marker write failed, check the
+   destination before retrying to avoid duplicate Drive files.
+
+### Test before enabling schedules
+
+1. Put a disposable PDF containing selectable text, such as `demo.pdf`, in the
+   Drive inbox's `lecture` folder. Run the intake workflow manually. On the
+   host, confirm that `projects/lecture/demo/source/demo.pdf` exists and that
+   the inbox copy was removed after transfer.
+2. Wait for cron or run
+   `sudo -u noteingest bash /opt/note-ingest/scripts/run_pipeline.sh`. Confirm
+   that a Markdown note appears under `projects/lecture/demo/export/notes/`.
+   Check `logs/` if the pipeline reports an error.
+3. Run the delivery workflow manually. Confirm that the Markdown file appears
+   in the configured Drive folder and that
+   `projects/lecture/demo/state/n8n_summary_done` exists. Run discovery again
+   and confirm the summary is no longer listed. To test the archive branch,
+   repeat with a short video with audio and verify the Drive archive and
+   `n8n_archive_done` marker.
+
+### Cleanup and workflow exports
+
+Cleanup requires a delivered summary and, if `archive_expected` exists, a
+delivered archive. At its next scheduled run, cleanup removes eligible
+projects whose delivery marker is at least 24 hours old. It uses the archive
+marker when present and the summary marker otherwise. The deletion includes
+source files and local exports. Create `state/cleanup_locked` to hold a project
+for troubleshooting.
+
+When updating the workflow exports in `n8n/workflows/`, remove credential and
+webhook references, instance metadata, and pinned or sample data. Replace
+private hostnames, destination paths, and folder IDs with placeholders, and
+remove any embedded authentication headers before committing.
+[n8n workflow export guidance](https://docs.n8n.io/build/manage-workflows/export-and-import/).

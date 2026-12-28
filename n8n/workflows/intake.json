@@ -1,0 +1,499 @@
+{
+  "name": "Note Ingest - Drive Intake",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -688,
+        144
+      ],
+      "id": "eb49519d-b617-44b0-afcd-d42f7c45c4af",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "*",
+        "returnAll": true,
+        "filter": {
+          "driveId": {
+            "mode": "list",
+            "value": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "value": "REPLACE_WITH_INBOX_FOLDER_ID",
+            "mode": "id"
+          }
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name",
+            "mimeType"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -464,
+        144
+      ],
+      "id": "1c0d9b58-32e0-4164-9b04-c1ae004a2770",
+      "name": "Search input folder"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        416,
+        144
+      ],
+      "id": "408f2e3f-0bec-44e8-b6fa-dd1721365aaa",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "returnAll": true,
+        "filter": {
+          "driveId": {
+            "mode": "list",
+            "value": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "value": "={{ $json.folderId }}",
+            "mode": "id"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        640,
+        64
+      ],
+      "id": "880aff34-031c-42a8-9952-90825859352f",
+      "name": "List files in folder",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('List files in folder').item.json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1712,
+        160
+      ],
+      "id": "59b539ab-5548-447c-b203-ce8247cc29e5",
+      "name": "Download file"
+    },
+    {
+      "parameters": {
+        "authentication": "privateKey",
+        "resource": "file",
+        "path": "=/opt/note-ingest/projects/{{ $('Loop Over Items').item.json.sourceType }}/{{ $('Format names').item.json.baseName }}/source",
+        "options": {
+          "fileName": "={{ $('Format names').item.json.name }}"
+        }
+      },
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        1936,
+        160
+      ],
+      "id": "2af412f4-992f-4530-aa6e-5ac22e1df663",
+      "name": "Upload a file"
+    },
+    {
+      "parameters": {
+        "operation": "deleteFile",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Format names').item.json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2160,
+        240
+      ],
+      "id": "b5af1515-6d56-4069-ae59-7cb6bd2c5ede",
+      "name": "Delete a file"
+    },
+    {
+      "parameters": {
+        "authentication": "privateKey",
+        "command": "=mkdir -p /opt/note-ingest/projects/{{ $('Loop Over Items').item.json.sourceType }}/{{ $json.baseName }}/source"
+      },
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        1488,
+        160
+      ],
+      "id": "db41336b-1c47-406d-80bd-b79340676907",
+      "name": "Create project directories"
+    },
+    {
+      "parameters": {
+        "jsCode": "function stripExtension(name) {\n  return (name || '').replace(/\\.[^.]+$/, '');\n}\n\nfunction slugify(name) {\n  return (name || '')\n    .toLowerCase()\n    .replace(/[()]/g, '')\n    .replace(/[^a-z0-9]+/g, '_')\n    .replace(/_+/g, '_')\n    .replace(/^_+|_+$/g, '');\n}\n\nfunction displayNameFromFilename(name) {\n  return stripExtension(name)\n    .replace(/^\\d{4}-\\d{2}\\s+/, '')\n    .replace(/\\s+\\([^)]+\\)$/, '')\n    .trim();\n}\n\nreturn items.map(item => {\n  const name = item.json.name || '';\n  const base = stripExtension(name);\n\n  return {\n    json: {\n      ...item.json,\n      originalName: name,\n      fileStem: base,\n      baseName: slugify(base),\n      displayName: displayNameFromFilename(name),\n    },\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        64
+      ],
+      "id": "7880ca29-05e3-4e0c-b5ec-016e67451a3d",
+      "name": "Format names"
+    },
+    {
+      "parameters": {
+        "jsCode": "function normalizeStem(name) {\n  return (name || '')\n    .replace(/\\.[^.]+$/, '')\n    .toLowerCase()\n    .replace(/[()]/g, '')\n    .replace(/[^a-z0-9]+/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nfunction isJsonFile(name) {\n  return (name || '').toLowerCase().endsWith('.json');\n}\n\nconst groups = new Map();\n\nfor (const item of items) {\n  const name = item.json.name || '';\n  const stem = normalizeStem(name);\n  const key = stem;\n\n  if (!groups.has(key)) {\n    groups.set(key, {\n      sourceType: item.json.sourceType || '',\n      folderId: item.json.folderId || '',\n      folderName: item.json.folderName || '',\n      baseName: item.json.baseName || stem.replace(/\\s+/g, '_'),\n      displayName: item.json.displayName || stem,\n      files: [],\n      jsonFile: null,\n      videoFiles: [],\n      presentationFiles: [],\n    });\n  }\n\n  const group = groups.get(key);\n\n  const fileInfo = {\n    id: item.json.id,\n    name,\n    mimeType: item.json.mimeType || '',\n    modifiedTime: item.json.modifiedTime || '',\n  };\n\n  group.files.push(fileInfo);\n\n  if (isJsonFile(name)) {\n    group.jsonFile = fileInfo;\n  } else if (/\\.(mp4|mkv|mov|webm|avi|m4v)$/i.test(name)) {\n    group.videoFiles.push(fileInfo);\n  } else if (/\\.(pptx|ppt|odp|pdf|png|jpg|jpeg|webp|tif|tiff)$/i.test(name)) {\n    group.presentationFiles.push(fileInfo);\n  }\n}\n\nreturn Array.from(groups.values()).map(group => ({\n  json: group,\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        64
+      ],
+      "id": "92c25fe9-0c62-4288-824a-309263d364b6",
+      "name": "Grouping"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "={{ $json.message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        2384,
+        16
+      ],
+      "id": "6df72a90-0709-4d9b-a83a-bc837b4c41e2",
+      "name": "Discord"
+    },
+    {
+      "parameters": {
+        "jsCode": "const names = $('Grouping').all().map(item => {\n  return item.json.displayName || item.json.name || 'unknown';\n});\n\nreturn [{\n  json: {\n    message: '▶️ Started processing:\\n- ' + names.join('\\n- ')\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        16
+      ],
+      "id": "5d0bffaa-7187-433a-b80d-2104daa8fbe1",
+      "name": "Format message"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f8f844d6-0614-463e-8fbd-88a7b7477faa",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        848,
+        64
+      ],
+      "id": "c323ff61-7544-4e3c-a6d9-b3b0b74afc22",
+      "name": "If not empty"
+    },
+    {
+      "parameters": {
+        "authentication": "privateKey",
+        "command": "=for f in /opt/note-ingest/instructions/*.json; do\n  [ -e \"$f\" ] || continue\n  b=\"$(basename \"$f\" .json)\"\n  printf '{\"sourceType\":\"%s\"}\\n' \"$b\"\ndone"
+      },
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        144
+      ],
+      "id": "8dc8d136-0159-430f-928e-5a4550a2f5bd",
+      "name": "List instructions",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "function normalizeBucketName(name) {\n  return (name || '')\n    .trim()\n    .toLowerCase()\n    .replace(/\\s+/g, '_')\n    .replace(/-+/g, '_')\n    .replace(/_+/g, '_')\n    .replace(/^_+|_+$/g, '');\n}\n\nreturn items\n  .map(item => {\n    const name = (item.json.name || '').trim();\n    const sourceType = normalizeBucketName(name);\n\n    if (!sourceType) {\n      return null;\n    }\n\n    return {\n      json: {\n        folderId: item.json.id,\n        folderName: name,\n        sourceType,\n      },\n    };\n  })\n  .filter(Boolean);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        144
+      ],
+      "id": "e667c804-4268-4db2-9c64-f532890fddfb",
+      "name": "List folders"
+    },
+    {
+      "parameters": {
+        "jsCode": "const folderItems = $items(\"List folders\");\nconst instructionItems = $items(\"List instructions\");\n\nconst allowed = new Set(\n  instructionItems\n    .map(item => {\n      const stdout = item.json.stdout || '';\n      return stdout\n        .split('\\n')\n        .map(line => line.trim())\n        .filter(Boolean)\n        .map(line => {\n          try {\n            return JSON.parse(line).sourceType;\n          } catch {\n            return null;\n          }\n        });\n    })\n    .flat()\n    .filter(Boolean)\n    .map(v => v.trim().toLowerCase())\n);\n\nreturn folderItems\n  .filter(item => allowed.has((item.json.sourceType || '').trim().toLowerCase()))\n  .map(item => ({ json: item.json }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        144
+      ],
+      "id": "97abf005-d50f-4ccb-9f09-704d5809af7f",
+      "name": "Find allowed buckets"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -688,
+        -32
+      ],
+      "id": "a0f9ba89-3d28-4548-bb95-8ccecd9583ff",
+      "name": "Manual Trigger"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Search input folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search input folder": {
+      "main": [
+        [
+          {
+            "node": "List folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "List files in folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List files in folder": {
+      "main": [
+        [
+          {
+            "node": "If not empty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Upload a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload a file": {
+      "main": [
+        [
+          {
+            "node": "Delete a file",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Format message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete a file": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create project directories": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format names": {
+      "main": [
+        [
+          {
+            "node": "Grouping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Grouping": {
+      "main": [
+        [
+          {
+            "node": "Create project directories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format message": {
+      "main": [
+        [
+          {
+            "node": "Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If not empty": {
+      "main": [
+        [
+          {
+            "node": "Format names",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List instructions": {
+      "main": [
+        [
+          {
+            "node": "Find allowed buckets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List folders": {
+      "main": [
+        [
+          {
+            "node": "List instructions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find allowed buckets": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Search input folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false
+}

@@ -1,0 +1,363 @@
+{
+  "name": "Note Ingest - Drive Delivery",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1536,
+        224
+      ],
+      "id": "0b91e490-2222-4105-a0af-217791c7d513",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "createFromText",
+        "content": "={{ $json.stdout }}",
+        "name": "={{ $('Parse items').item.json.name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_MARKDOWN_FOLDER_ID",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -448,
+        144
+      ],
+      "id": "2ce605b8-ae7f-4929-9161-03d1dc30331e",
+      "name": "Create file from text"
+    },
+    {
+      "parameters": {
+        "name": "={{ $json.name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_ARCHIVE_FOLDER_ID",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -448,
+        320
+      ],
+      "id": "f2caa903-7b05-4888-8bd7-e27f7166c0f0",
+      "name": "Upload file"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "summary",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "db739e1c-711d-452b-8c45-dc09b467d676"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Summary"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "98df2da3-7f53-4cac-bcd7-1db54dae5c36",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "archive",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Archive"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -944,
+        224
+      ],
+      "id": "4e87a36e-3f2e-45fb-9850-948068c22d3b",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=✅ {{ $('Parse items').item.json.projectType }} summary ready: {{ $('Parse items').item.json.name }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        -176,
+        144
+      ],
+      "id": "d1dd32ba-034e-4758-af32-048378da217f",
+      "name": "Discord"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=✅ {{ $('Parse items').item.json.projectType }} archive uploaded: {{ $('Parse items').item.json.name }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        -176,
+        320
+      ],
+      "id": "87c4569b-e1ee-4f2b-ac16-b1cbea6ebf29",
+      "name": "Discord1"
+    },
+    {
+      "parameters": {
+        "authentication": "privateKey",
+        "command": "/opt/note-ingest/scripts/find_ready_artifacts.sh"
+      },
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        -1328,
+        224
+      ],
+      "id": "9c52faaf-07b3-4384-86e4-45a4531658b3",
+      "name": "Find project files"
+    },
+    {
+      "parameters": {
+        "authentication": "privateKey",
+        "command": "=touch {{ $('Parse items').item.json.projectPath }}/state/n8n_summary_done"
+      },
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        -32
+      ],
+      "id": "be4a89b6-077f-4d17-a692-9b684cfdd959",
+      "name": "Add done tag"
+    },
+    {
+      "parameters": {
+        "authentication": "privateKey",
+        "resource": "file",
+        "operation": "download",
+        "path": "={{ $json.path }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        -672,
+        320
+      ],
+      "id": "bfc99258-8c4d-42e6-9ce1-d48f9b8ab1b0",
+      "name": "Download archive"
+    },
+    {
+      "parameters": {
+        "authentication": "privateKey",
+        "command": "=cat \"{{ $json.path }}\""
+      },
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        -672,
+        144
+      ],
+      "id": "d1466b7c-78d2-4095-9949-8b236d11c4ed",
+      "name": "cat md"
+    },
+    {
+      "parameters": {
+        "jsCode": "const stdout = ($json.stdout || '').trim();\nif (!stdout) {\n  return [];\n}\n\nconst lines = stdout.split('\\n').filter(Boolean);\n\nreturn lines.map(line => {\n  const parts = line.split('\\t');\n  if (parts.length < 4) {\n    throw new Error(`Invalid artifact line: ${line}`);\n  }\n\n  const [projectPath, type, path, name] = parts;\n\n  const projectType = (projectPath.match(/\\/projects\\/([^/]+)\\//)?.[1] || '').trim();\n  const capitalizedType = projectType\n    ? projectType.charAt(0).toUpperCase() + projectType.slice(1)\n    : '';\n\n  return {\n    json: {\n      projectPath,\n      projectType: capitalizedType,\n      type,\n      path,\n      name,\n    },\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1136,
+        224
+      ],
+      "id": "9cc034e7-8b95-40c4-8105-be673c7541fd",
+      "name": "Parse items"
+    },
+    {
+      "parameters": {
+        "authentication": "privateKey",
+        "command": "=touch {{ $('Parse items').item.json.projectPath }}/state/n8n_archive_done"
+      },
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        512
+      ],
+      "id": "fc2bfdf7-5960-4ea3-8ffe-a24d0be3478f",
+      "name": "Add done tag1"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Find project files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create file from text": {
+      "main": [
+        [
+          {
+            "node": "Add done tag",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Discord1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Add done tag1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "cat md",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download archive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find project files": {
+      "main": [
+        [
+          {
+            "node": "Parse items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download archive": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cat md": {
+      "main": [
+        [
+          {
+            "node": "Create file from text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse items": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false
+}

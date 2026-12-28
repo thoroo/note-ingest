@@ -6,6 +6,7 @@
 
 - Add a Linux service setup script that provisions the `noteingest` account
   and configures pipeline and cleanup jobs in its crontab.
+- Add sanitized n8n workflow exports for Google Drive intake and delivery.
 
 ## 0.1.0
 
