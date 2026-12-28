@@ -2,6 +2,7 @@
 set -euo pipefail
 
 PACKAGES=(
+  cron
   ffmpeg
   libreoffice
   p7zip-full

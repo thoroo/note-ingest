@@ -1,12 +1,40 @@
 # Note Ingest
 
-Note Ingest processes recordings and presentations into Obsidian Markdown notes.
-It can also package project artifacts as a `.7z` archive.
+Note Ingest is a Linux pipeline that processes recordings and presentations
+into Obsidian Markdown notes. It can also package project artifacts as a
+`.7z` archive.
 
-## Set up a host
+## Set up a Linux host
 
-Use Debian or Ubuntu with Bash and Python 3.12. Run these commands from the
-repository root after cloning it.
+The installer targets Debian and Ubuntu with Bash and Python 3.12 or newer.
+For a scheduled installation, clone into a path the service account can
+traverse, such as `/opt/note-ingest`.
+
+```bash
+sudo git clone https://github.com/thoroo/note-ingest.git /opt/note-ingest
+cd /opt/note-ingest
+bash install_dependencies.sh
+sudo bash scripts/setup_service.sh
+sudoedit /opt/note-ingest/.env
+sudo systemctl enable --now cron
+```
+
+The setup script creates the `noteingest` system account if needed, prepares
+the virtual environment, and adds missing jobs to that account's crontab.
+The pipeline runs every five minutes and cleanup runs daily at 03:00 in the
+host's local time. Re-running setup keeps existing jobs for the same checkout
+and preserves unrelated crontab entries. Use `sudo crontab -u noteingest -l`
+to check the installed schedule.
+
+On an existing host, run setup from the installed checkout. The account needs
+read access to the code and `.env`, and write access to `logs/` and
+`projects/`. If you move a scheduled checkout, update the existing crontab
+paths. A host that already has a Note Ingest systemd timer should keep that
+timer disabled when using cron.
+
+### Set up for manual runs
+
+To run under your own Linux account, use these commands from your checkout.
 
 ```bash
 bash install_dependencies.sh
@@ -18,7 +46,8 @@ cp .env.example .env
 Set `OPENAI_API_KEY` in `.env` for summarization. The summarizer sends
 transcript and presentation text to the OpenAI API. You can also export the
 settings from your shell or service environment. If present, `.env` is sourced
-as Bash and its assignments override inherited settings.
+as Bash and its assignments override inherited settings. For scheduled runs,
+put settings in the installed checkout's `.env` file.
 
 Transcription defaults to the `large-v3` Whisper model on CUDA and requires a
 compatible NVIDIA driver and CUDA libraries for CTranslate2. Set

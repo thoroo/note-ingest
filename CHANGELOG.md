@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- Add a Linux service setup script that provisions the `noteingest` account
+  and configures pipeline and cleanup jobs in its crontab.
+
 ## 0.1.0
 
 ### Added
