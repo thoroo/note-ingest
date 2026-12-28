@@ -2,6 +2,7 @@
 set -euo pipefail
 
 PACKAGES=(
+  acl
   cron
   ffmpeg
   libreoffice

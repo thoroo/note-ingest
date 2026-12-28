@@ -26,6 +26,9 @@ host's local time. Re-running setup keeps existing jobs for the same checkout
 and preserves unrelated crontab entries. Use `sudo crontab -u noteingest -l`
 to check the installed schedule.
 
+For the installation above, root owns the checkout and its code.
+`noteingest` owns the generated `.env`, `.venv/`, `logs/`, and `projects/`.
+
 On an existing host, run setup from the installed checkout. The account needs
 read access to the code and `.env`, and write access to `logs/` and
 `projects/`. If you move a scheduled checkout, update the existing crontab
@@ -115,9 +118,19 @@ send Discord notifications.
    project's `state/` directory. The account created by the setup script is
    assigned a non-login shell, so use a separate login when starting from a
    fresh installation. Both the SSH login and `noteingest` need access to
-   project files created by the other account. Set the required access with
-   a shared group or filesystem ACLs. If your checkout is outside
-   `/opt/note-ingest`, update the paths in the SSH nodes in both workflows.
+   project files created by the other account. Run setup with the existing
+   SSH username to grant both accounts access to existing projects and set
+   default ACLs for new files and directories.
+   [Linux ACL inheritance](https://manpages.debian.org/trixie/acl/acl.5.en.html#OBJECT_CREATION_AND_DEFAULT_ACLs).
+
+   ```bash
+   cd /opt/note-ingest
+   sudo apt-get install acl
+   sudo bash scripts/setup_service.sh --n8n-user YOUR_SSH_LOGIN
+   ```
+
+   If your checkout is outside `/opt/note-ingest`, update the paths in the
+   SSH nodes in both workflows.
 
 4. Choose the [Schedule Trigger](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.scheduletrigger/)
    interval for each workflow. Attach a Discord webhook credential for the
