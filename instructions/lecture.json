@@ -1,0 +1,15 @@
+{
+  "footer_tag": "#source/lecture",
+  "metadata_prompt": "Infer conservative metadata from the transcript and/or presentation text for a lecture. The goal is a concise teaching note with accurate bibliographic metadata. Return JSON only. Do not guess. Only include fields you are reasonably confident about.",
+  "summary_prompt": "Summarize the lecture as a concise teaching note.\n\nFocus on:\n- the main concepts and questions introduced\n- definitions, distinctions, and conceptual framework\n- explanations, examples, demonstrations, or illustrations\n- the lecture’s main arguments and conclusions\n- any sequence or progression in the teaching if it is clearly present\n\nStyle requirements:\n- Keep the note clear, structured, and study-friendly.\n- Preserve the pedagogical flow where that is useful.\n- Do not turn the result into a generic event summary if the lecture is clearly instructional.\n- Do not add unsupported material or speculate about missing content.\n- If the transcript is messy or partial, reorganize the material conservatively and note any limitations briefly.\n\nReturn only Markdown.",
+  "metadata_fields": {
+    "title": "string",
+    "presenter": "list",
+    "course": "list",
+    "hasTopic": "list",
+    "organization": "list",
+    "date": "string",
+    "part": "string",
+    "aliases": "list"
+  }
+}

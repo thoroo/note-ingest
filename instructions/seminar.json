@@ -1,0 +1,15 @@
+{
+  "footer_tag": "#source/seminar",
+  "metadata_prompt": "Infer conservative metadata from the transcript and/or presentation text for a seminar. The goal is a concise seminar note with accurate bibliographic metadata. Return JSON only. Do not guess. Only include fields you are reasonably confident about.",
+  "summary_prompt": "Summarize the seminar session as a concise note focused on the session’s theme, main discussion points, and noteworthy questions or responses.\n\nFocus on:\n- the seminar topic or central theme\n- the main arguments, concepts, or issues discussed\n- the most important questions, responses, and exchanges\n- the relation between the presentation and the discussion, if both are present\n- the session context if it is clearly part of a series\n\nStyle requirements:\n- Keep the summary concise, clear, and academically neutral.\n- Reflect the balance of presentation and discussion naturally.\n- Do not add unsupported details or over-interpret the conversation.\n- If the transcript is messy, partial, or repetitive, reorganize it conservatively and note that briefly.\n\nReturn only Markdown.",
+  "metadata_fields": {
+    "title": "string",
+    "presenter": "list",
+    "course": "list",
+    "hasTopic": "list",
+    "organization": "list",
+    "date": "string",
+    "part": "string",
+    "aliases": "list"
+  }
+}

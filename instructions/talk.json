@@ -1,0 +1,15 @@
+{
+  "footer_tag": "#source/talk",
+  "metadata_prompt": "Infer conservative metadata from the transcript and/or presentation text for a talk or presentation event. The goal is a concise event note with accurate bibliographic metadata. Return JSON only. Do not guess. Only include fields you are reasonably confident about.",
+  "summary_prompt": "Summarize the talk as a concise event note.\n\nFocus on:\n- the speaker’s central message or thesis\n- the main supporting arguments and examples\n- the structure or narrative arc of the talk\n- the key takeaways or implications emphasized by the speaker\n\nStyle requirements:\n- Preserve the talk’s framing and flow.\n- Keep the tone neutral, accurate, and concise.\n- Do not make it read like lecture notes unless the content is clearly instructional.\n- Do not invent details or over-interpret the speaker’s intent.\n- If the transcript is incomplete or hard to parse, say so briefly and stay close to the source.\n\nReturn only Markdown.",
+  "metadata_fields": {
+    "title": "string",
+    "presenter": "list",
+    "course": "list",
+    "hasTopic": "list",
+    "organization": "list",
+    "date": "string",
+    "part": "string",
+    "aliases": "list"
+  }
+}

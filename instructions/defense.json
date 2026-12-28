@@ -1,0 +1,15 @@
+{
+  "footer_tag": "#source/defense",
+  "metadata_prompt": "Infer conservative metadata from the transcript and/or presentation text for a thesis defense. Return JSON only. Do not guess. Only include fields you are reasonably confident about.",
+  "summary_prompt": "Summarize the defense as a concise academic event note and include the questions and answers in a themed structure.\n\nFocus on:\n- the thesis topic and central contribution\n- the key arguments, methods, and findings\n- major critiques, clarifications, and discussion points\n- the substantive questions asked during the defense and the candidate’s responses\n\nOrganization requirements:\n- Group questions and answers by theme or topic when that is clearer than strict chronology.\n- Consolidate repeated or overlapping questions into a single subsection.\n- Capture direct answers, partial answers, and unresolved points clearly.\n- Keep the Q&A section comprehensive but not repetitive.\n\nStyle requirements:\n- Be concise, accurate, and academically neutral.\n- Do not fabricate claims, quotations, or intent.\n- If wording is uncertain, paraphrase faithfully.\n- If the transcript is incomplete or difficult to follow, note that briefly.\n\nReturn only Markdown.",
+  "metadata_fields": {
+    "title": "string",
+    "respondent": "list",
+    "opponent": "list",
+    "grading_committee": "list",
+    "hasTopic": "list",
+    "organization": "list",
+    "date": "string",
+    "aliases": "list"
+  }
+}

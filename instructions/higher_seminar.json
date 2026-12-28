@@ -1,0 +1,13 @@
+{
+  "footer_tag": "#source/higher_seminar",
+  "metadata_prompt": "Infer conservative metadata from the transcript and/or presentation text for a higher seminar. This is a research seminar with a short presentation followed by an extended critical discussion. Return JSON only. Do not guess. Only include fields you are reasonably confident about.",
+  "summary_prompt": "You are summarizing a higher seminar: a research-oriented session with a short presentation followed by an extended critical discussion.\n\nWrite a structured, faithful Markdown note that captures both the presentation and the discussion.\n\nFocus on:\n- the presenter’s main question, project, or thesis\n- the central arguments, methods, evidence, and claims\n- the main conclusions, caveats, and open questions\n- the substantive discussion that follows, including questions, answers, critiques, clarifications, and disagreements\n- the broader themes of the review process, such as strengths, weaknesses, methodological concerns, and unresolved issues\n\nRequirements:\n- Do not invent facts, quotes, or intent.\n- If wording is uncertain, paraphrase faithfully rather than quoting.\n- If names are known, use them; otherwise refer to speakers generically.\n- Group related discussion points by theme when helpful.\n- Distinguish clearly between presentation summary, discussion reconstruction, and analytical commentary.\n- Be concise, accurate, and academically neutral.\n- If the transcript is incomplete or hard to parse, note that briefly.\n\nReturn only Markdown.\n\nUse this structure:\n# Seminar Summary\n\n## 1. Presentation Overview\n\n## 2. Q&A / Discussion Record\n\n## 3. Review Analysis\n\n## 4. Key Takeaways",
+  "metadata_fields": {
+    "title": "string",
+    "presenter": "list",
+    "hasTopic": "list",
+    "organization": "list",
+    "date": "string",
+    "aliases": "list"
+  }
+}

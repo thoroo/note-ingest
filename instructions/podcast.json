@@ -1,0 +1,16 @@
+{
+  "footer_tag": "#source/podcast",
+  "metadata_prompt": "Infer conservative metadata from the transcript and/or episode text for a research-focused podcast episode. Return JSON only. Do not guess. Only include fields you are reasonably confident about.",
+  "summary_prompt": "Summarize the podcast episode as a concise research-focused note. Focus on the central topic, the main claims or arguments, the evidence or examples discussed, and any important implications, caveats, or disagreements. If the episode is an interview or roundtable, preserve the conversational flow while emphasizing the substantive content. If the discussion includes multiple speakers, identify who is contributing when that is clear. Do not make it sound like a lecture or seminar unless the episode clearly has that format. Keep the tone neutral, accurate, and concise.",
+  "metadata_fields": {
+    "title": "string",
+    "host": "list",
+    "guest": "list",
+    "series": "list",
+    "hasTopic": "list",
+    "organization": "list",
+    "date": "string",
+    "part": "string",
+    "aliases": "list"
+  }
+}
