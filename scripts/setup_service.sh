@@ -145,5 +145,27 @@ add_job '0 3 * * *' cleanup_projects.sh
 if ! cmp -s -- "$current_crontab" "$updated_crontab"; then
   crontab -u "$SERVICE_USER" "$updated_crontab"
 fi
+
+if [[ -n "${SUDO_UID:-}" && "$SUDO_UID" != 0 && -n "${SUDO_GID:-}" && -d .git && ! -L .git ]] &&
+   [[ "$(stat -c '%u' -- .git)" == 0 ]]; then
+  checkout_owner="$SUDO_UID:$SUDO_GID"
+  git ls-files -z -- ':!.env' ':!.venv' ':!logs' ':!projects' | while IFS= read -r -d '' path; do
+    [[ -e "$path" || -L "$path" ]] || continue
+    parent="$(dirname -- "$path")"
+    if [[ "$parent" != . && "$(realpath -e -- "$parent")" != "$BASE_DIR/$parent" ]]; then
+      printf 'Cannot transfer ownership through a symbolic link: %s\n' "$path" >&2
+      exit 1
+    fi
+    chown -h --from=0 -- "$checkout_owner" "$path"
+    while [[ "$parent" != . ]]; do
+      chown --from=0 -- "$checkout_owner" "$parent"
+      parent="$(dirname -- "$parent")"
+    done
+  done
+  chown --from=0 -- "$checkout_owner" .
+  chown -hR --from=0 -- "$checkout_owner" .git
+  printf 'Assigned Git checkout ownership to %s.\n' "$checkout_owner"
+fi
+
 printf 'Note Ingest crontab for %s\n' "$SERVICE_USER"
 crontab -u "$SERVICE_USER" -l

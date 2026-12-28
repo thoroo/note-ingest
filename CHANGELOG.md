@@ -10,6 +10,10 @@
 - Allow Linux setup to grant a separate n8n SSH login access to existing and
   future projects.
 
+### Fixed
+
+- Give the sudo caller ownership of a root-owned Git checkout during setup.
+
 ## 0.1.0
 
 ### Added
