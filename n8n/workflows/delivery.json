@@ -168,7 +168,7 @@
     {
       "parameters": {
         "authentication": "privateKey",
-        "command": "/opt/note-ingest/scripts/find_ready_artifacts.sh"
+        "command": "bash /opt/note-ingest/scripts/find_ready_artifacts.sh"
       },
       "type": "n8n-nodes-base.ssh",
       "typeVersion": 1,
