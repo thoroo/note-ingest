@@ -15,6 +15,10 @@
 
 - Give the sudo caller ownership of a root-owned Git checkout during setup.
 
+### Security
+
+- Update certifi, filelock, and Pillow to address published vulnerabilities.
+
 ## 0.1.0
 
 ### Added
