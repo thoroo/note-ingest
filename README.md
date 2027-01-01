@@ -1,5 +1,9 @@
 # Note Ingest
 
+[![CI](https://github.com/thoroo/note-ingest/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thoroo/note-ingest/actions/workflows/ci.yml)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python)](https://www.python.org/downloads/)
+[![MIT License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
+
 Note Ingest is a Linux pipeline that processes recordings and presentations
 into Obsidian Markdown notes. It can also package project artifacts as a
 `.7z` archive.
@@ -214,3 +218,7 @@ webhook references, instance metadata, and pinned or sample data. Replace
 private hostnames, destination paths, and folder IDs with placeholders, and
 remove any embedded authentication headers before committing.
 [n8n workflow export guidance](https://docs.n8n.io/build/manage-workflows/export-and-import/).
+
+## License
+
+Note Ingest is licensed under the [MIT License](LICENSE).
