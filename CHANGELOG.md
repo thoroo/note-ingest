@@ -10,6 +10,8 @@
 - Allow Linux setup to grant a separate n8n SSH login access to existing and
   future projects.
 - License Note Ingest under the MIT License.
+- Run advisory CI for non-documentation pushes to `main`, including a
+  presentation OCR smoke test.
 
 ### Fixed
 

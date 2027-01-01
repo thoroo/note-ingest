@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install system tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends shellcheck tesseract-ocr tesseract-ocr-eng
+      - name: Check shell scripts
+        run: |
+          for script in install_dependencies.sh scripts/*.sh; do
+            bash -n "$script"
+          done
+          shellcheck install_dependencies.sh scripts/*.sh
+      - name: Install and check Python dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/note-ingest-venv"
+          "$RUNNER_TEMP/note-ingest-venv/bin/python" -m pip install -r requirements.txt
+          "$RUNNER_TEMP/note-ingest-venv/bin/python" -m pip check
+      - name: Smoke test presentation preparation and OCR
+        run: '"$RUNNER_TEMP/note-ingest-venv/bin/python" tests/smoke_presentation.py'

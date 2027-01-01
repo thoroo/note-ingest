@@ -95,15 +95,13 @@ stage_ready_package() {
 
 find_next_project_for_stage() {
   local stage="$1"
-  local bucket
+  local bucket_dir
   local d
   local best_ts=""
   local best_project=""
 
   for bucket_dir in "$PROJECTS_DIR"/*; do
     [[ -d "$bucket_dir" ]] || continue
-    bucket="$(basename "$bucket_dir")"
-
     for d in "$bucket_dir"/*; do
       [[ -d "$d" ]] || continue
 
